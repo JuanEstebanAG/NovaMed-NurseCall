@@ -1,4 +1,4 @@
-# 🛎️ NovaMed — Sistema de llamado de enfermería
+# 🛎️ NovaMed-NurseCall — Sistema de llamado de enfermería
 
 ![ESP32-S3](https://img.shields.io/badge/ESP32--S3-E7352C?style=flat&logo=espressif&logoColor=white) ![Arduino C++](https://img.shields.io/badge/Arduino%20C++-00979D?style=flat&logo=arduino&logoColor=white) ![HTML/JS](https://img.shields.io/badge/HTML/JS-E34F26?style=flat&logo=html5&logoColor=white) ![ThingSpeak](https://img.shields.io/badge/ThingSpeak-645AD4?style=flat&logo=mathworks&logoColor=white)
 
