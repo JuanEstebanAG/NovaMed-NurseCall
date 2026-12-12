@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guía de Sustentación - NovaMed Health</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 30px;
+            background-color: #fff;
+        }
+        h1 {
+            color: #0A1628;
+            border-bottom: 3px solid #1565C0;
+            padding-bottom: 10px;
+            font-size: 28px;
+            text-align: center;
+        }
+        h2 {
+            color: #1565C0;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 5px;
+            margin-top: 30px;
+            font-size: 20px;
+        }
+        h3 {
+            color: #0A1628;
+            font-size: 16px;
+            margin-top: 20px;
+        }
+        p, li {
+            font-size: 14.5px;
+            text-align: justify;
+        }
+        ul, ol {
+            margin-bottom: 20px;
+            padding-left: 25px;
+        }
+        li {
+            margin-bottom: 8px;
+        }
+        .meta {
+            text-align: center;
+            font-style: italic;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 13px;
+        }
+        .img-container {
+            text-align: center;
+            margin: 25px 0;
+        }
+        .img-container img {
+            max-width: 90%;
+            height: auto;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+            font-size: 13.5px;
+        }
+        th {
+            background-color: #f5f5f5;
+            color: #0A1628;
+            font-weight: 600;
+        }
+        .highlight {
+            background-color: #eef5fc;
+            border-left: 4px solid #1565C0;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 0 6px 6px 0;
+            font-size: 13.5px;
+        }
+        .highlight-title {
+            font-weight: bold;
+            color: #1565C0;
+            margin-bottom: 5px;
+        }
+        .page-break {
+            page-break-before: always;
+        }
+        /* Estilos específicos de impresión */
+        @media print {
+            body {
+                padding: 0;
+                margin: 0;
+                color: #000;
+                font-size: 12pt;
+            }
+            h1, h2, h3 {
+                page-break-inside: avoid;
+            }
+            .img-container img {
+                max-width: 80%;
+                border: none;
+                box-shadow: none;
+            }
+            table, tr, td, th {
+                page-break-inside: avoid;
+            }
+            .highlight {
+                background-color: #fafafa;
+                border-left: 3px solid #000;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Guía para Sustentación de la Práctica 8</h1>
+    <p class="meta">Sistema Nurse-Call "NovaMed Health" — Laboratorio de Sensores — Universidad de Antioquia</p>
+
+    <div class="img-container">
+        <!-- Cargará la imagen que copiamos en el escritorio local -->
+        <img src="ir_remote_mapping_novamed.png" alt="Mapa de Control Infrarrojo - NovaMed">
+    </div>
+
+    <h2>1. Funcionamiento del Sistema, Comunicaciones IR y Protocolo NEC</h2>
+    
+    <h3>A. Funcionamiento General e Integración</h3>
+    <p>El sistema implementa una arquitectura híbrida de llamado de enfermería asíncrona sobre el microcontrolador <strong>ESP32-S3</strong>. Permite capturar llamados jerárquicos emitidos por pacientes a través de luz infrarroja y los correlaciona automáticamente con la distancia en centímetros medida mediante el sensor ultrasónico <strong>HC-SR04</strong> en el instante del evento.</p>
+    
+    <p>La lógica se ejecuta bajo los siguientes pasos secuenciales:</p>
+    <ul>
+        <li><strong>Composición de Alerta:</strong> El paciente selecciona su cama (1 al 9) y el nivel de prioridad (CH- para Rutinaria, CH para Urgente, CH+ para Emergencia) en el control remoto. El OLED muestra los cambios en tiempo real.</li>
+        <li><strong>Disparo y Adquisición:</strong> Al presionar <strong>EQ</strong>, el ESP32 captura la distancia instantánea mediante el sensor de ultrasonido y la marca de tiempo (sincronizada desde la web).</li>
+        <li><strong>Señalización Física:</strong> El ESP32 activa de forma no bloqueante indicadores lumínicos (LED Verde, Amarillo o Rojo en pines 4, 5, 6) y secuencias sonoras en el buzzer (pin 12) según la jerarquía establecida.</li>
+        <li><strong>Transmisión y Nube:</strong> El llamado se emite mediante WebSockets a las computadoras conectadas en la red local y, si es prioridad Urgente o Emergencia, se reporta a <strong>ThingSpeak</strong> para enviar una alerta automática por correo electrónico.</li>
+        <li><strong>Atención:</strong> Las alertas se pueden cancelar físicamente (botón 0 del control) o remotamente (haciendo clic con el mouse en la Web GUI), sincronizándose instantáneamente gracias al canal WebSocket.</li>
+    </ul>
+
+    <div class="page-break"></div>
+
+    <h3>B. Comunicación Infrarroja y Protocolo NEC</h3>
+    <p>El control remoto transmite comandos mediante luz infrarroja de 940 nm modulada sobre una portadora de <strong>38 kHz</strong> para rechazar el ruido lumínico ambiental. El receptor demodula la señal y la entrega en formato digital al pin 15 del ESP32.</p>
+    <p>El protocolo utilizado es el <strong>NEC</strong>, el cual emplea modulación por distancia de pulsos (PDM):</p>
+    <ul>
+        <li><strong>Pulso Líder (Inicio):</strong> Una ráfaga inicial de 9 ms seguida de un espacio de 4.5 ms (13.5 ms en total) que le indica al receptor el inicio de la trama.</li>
+        <li><strong>Bit Lógico '0':</strong> Una ráfaga de 562.5 µs seguida de un espacio de 562.5 µs (1.125 ms totales).</li>
+        <li><strong>Bit Lógico '1':</strong> Una ráfaga de 562.5 µs seguida de un espacio de 1.6875 ms (2.25 ms totales).</li>
+        <li><strong>Verificación de Errores:</strong> Cada trama de 67.5 ms transmite la dirección y el comando de forma duplicada e invertida. Si la versión normal y la invertida no coinciden bit por bit, el microcontrolador descarta la trama por error de transmisión.</li>
+    </ul>
+
+    <h3>C. Estrategia para Verificar la Codificación NEC</h3>
+    <p>En el laboratorio, se pueden usar dos estrategias:</p>
+    <ol>
+        <li><strong>Osciloscopio / Analizador Lógico:</strong> Conectar la sonda al pin de salida del receptor IR, configurar el Trigger en flanco de bajada (Falling Edge) y capturar la forma de onda de 67.5 ms al presionar un botón. Con los cursores de tiempo, se verifica el ancho del pulso líder y la separación de los pulsos para comprobar el formato NEC.</li>
+        <li><strong>Monitor Serial (Software):</strong> Utilizar la depuración del código (activada por <code>DEBUG_IR</code>) que imprime en consola el protocolo detectado y el comando hexadecimal recibido. Si es constante para cada botón, el demodulador está sincronizado correctamente.</li>
+    </ol>
+
+    <h2>2. Ventajas y Limitaciones Técnicas del Sistema</h2>
+    
+    <table>
+        <thead>
+            <tr>
+                <th>Componente</th>
+                <th>Ventajas Técnicas</th>
+                <th>Limitaciones / Restricciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><strong>ESP32-S3 & WebServer</strong></td>
+                <td>Doble núcleo a 240 MHz. Ejecución asíncrona del servidor en Core 0 y control de sensores en Core 1, previniendo latencias de red en el hardware.</td>
+                <td>El WiFi AP tiene un alcance limitado a paredes cercanas y el servidor Web local no es visible desde internet sin abrir puertos en el módem (NAT).</td>
+            </tr>
+            <tr>
+                <td><strong>Luz Infrarroja (IR)</strong></td>
+                <td>Bajo consumo de batería, receptor ultraeconómico y libre de interferencias electromagnéticas por radio.</td>
+                <td>Requiere <strong>Línea de Visión (LoS)</strong> directa. Obstáculos físicos, ropa o luz solar directa sobre el sensor bloquean o saturan el receptor.</td>
+            </tr>
+            <tr>
+                <td><strong>Ultrasonido (HC-SR04)</strong></td>
+                <td>Medición rápida de distancias en rango de 2 a 400 cm mediante rebote acústico de alta frecuencia (40 kHz).</td>
+                <td>Haz de medición limitado a un cono de 15°. Materiales absorbentes (ropas del paciente, cobijas) atenúan la señal y causan errores.</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="highlight">
+        <div class="highlight-title">Propuesta de Mejora a Nivel Industrial</div>
+        En un hospital real, la transmisión óptica por infrarrojo debería sustituirse por transmisores de radiofrecuencia (como <strong>Bluetooth Low Energy (BLE)</strong> o <strong>Zigbee</strong>), que no requieren línea de visión y permiten identificar de forma única al paciente. El ultrasonido se podría sustituir por un sensor de presencia por radar de onda milimétrica (<strong>mmWave</strong>) o sensores ópticos de tiempo de vuelo (<strong>ToF</strong>), que son insensibles a la ropa.
+    </div>
+
+    <h2>3. Estimación de Ubicación en Interiores con Ultrasonido</h2>
+    <p>Para localizar a un paciente en un espacio cerrado mediante ultrasonido, existen dos métodos de ingeniería de posicionamiento local (IPS):</p>
+    
+    <h3>A. Método de Multilateración (Time of Flight - ToF)</h3>
+    <p>Consiste en medir el tiempo de vuelo de la señal acústica desde un emisor portátil (que lleva el paciente) hasta múltiples micrófonos receptores fijos en el techo con coordenadas conocidas $(x_i, y_i, z_i)$.</p>
+    <ul>
+        <li>Se mide el tiempo de viaje $t_i$ y se multiplica por la velocidad del sonido ($v \approx 343 \text{ m/s}$) para obtener la distancia: $d_i = v \cdot t_i$.</li>
+        <li>Para calcular la posición exacta $(x, y, z)$, se plantea y resuelve el sistema de ecuaciones de esferas:
+            $$(x - x_i)^2 + (y - y_i)^2 + (z - z_i)^2 = d_i^2$$
+        </li>
+        <li>Se requiere un mínimo de <strong>3 receptores</strong> para posicionar en 2D (plano del suelo) o de <strong>4 receptores</strong> para posicionamiento 3D (incluyendo altura).</li>
+    </ul>
+
+    <h3>B. Método de Diferencia de Tiempo de Llegada (TDoA)</h3>
+    <p>Si no es posible sincronizar el reloj del emisor con los receptores, se mide la diferencia en el tiempo de llegada de la onda de sonido a cada par de receptores fijos. La diferencia de tiempo dibuja curvas hiperbólicas de posibles ubicaciones en el espacio; la intersección de estas hipérbolas generadas por varios pares de sensores determina el punto tridimensional del paciente con altísima precisión.</p>
+
+</body>
+</html>
